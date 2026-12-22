@@ -539,8 +539,9 @@ rule:
 | vs itself | — | 29 : 28 | 52 in all (26 in 16 distinct bouts) | 0.25 / 91 % | |
 
 Under this rule it beats every opponent, run 6 included, and against run 6 it boxes at about
-two clean punches a second with a third of the time in pauses. It also knocks
-run 6 down three times as often as it goes down. Against itself it breaks down: in 12 of the 16
+two clean punches a second with a third of the time in pauses. Run 6 also
+goes down three times as often as it does, though rarely from a punch
+([falls](#a-varied-pool-run-24-rejected)). Against itself it breaks down: in 12 of the 16
 mirror pairings neither boxer lands more than 6 punches. Neither clinches
 (0 s of body contact). Three quarters of the falls (18 of 24 distinct
 restarts) come after 88 s, most with almost no punches landed. Two counter-punchers wait, and the policy, trained on
@@ -684,6 +685,39 @@ nothing rewards staying active. In nine of the 16 mirror pairings with the
 clock held, neither boxer lands a clean punch. That makes the fall test
 meaningless, and the bout does not look like boxing.
 
+### A varied pool (run 24, rejected)
+
+Run 24 (`runs/wb_ppo24.sh`, 2026-12-22): run 22 with another pool and seed
+324. Run 6, run 23's 1.0M step and `whole-body-power` are two of the eight
+entries each, the champion and the striker one each. The gate rejected every
+candidate. The 1.0M step, the fallback fixed before training, in bouts of
+120 s under the power rule with the clock held (`runs/wb_eval24.sh`):
+
+| 1.0M vs | W–L–D | Clean punches | Knockdowns | Clean punches a second / paused | Seconds turned away (it : opponent) |
+| --- | --- | --- | --- | --- | --- |
+| run 6 | 31–0–1 | 44 : 39 | 11 : 76 | 0.49 / 82 % | 41 : 29 |
+| `whole-body-power` | 7–3–22 | 1.8 : 1.3 | 2 : 8 | 0.01 / 99 % | **110** : 21 |
+| run 23 | 22–6–4 | 70 : 29 | 34 : 42 | 0.67 / 75 % | 43 : 2 |
+| champion | 32–0 | 267 : 23 | 4 : 1 | 2.23 / 19 % | 2 : 0 |
+| striker | 31–1 | 101 : 7 | 19 : 13 | 0.85 / 67 % | 46 : 2 |
+| itself (16 bouts) | — | 2.6 : 2.2 | 25 in all | 0.02 / 99 % | 73 : 68 |
+
+It fails the goals set before training: it falls 25 times against itself
+(limit 8), lands 2 to 3 clean punches a bout there (goal 50) and falls more
+than the striker does. It does not box: against `whole-body-power` it spends
+110 of 120 s turned away, and 29 of those 32 bouts have no clean punch at all.
+
+**Falls are not knockdowns.** It beats run 6 because run 6 goes down 76
+times, and only 5 of those come within 2 s of a clean punch. Counting both
+boxers, 5 of 87 falls in that matchup follow one, and 0 of 76 against run 23.
+`whole-body-power`'s bouts with run 6 (original rule, clock running) are the
+same: 3 of 25. These boxers mostly lose their balance by themselves, yet the
+referee counts each fall, three end the bout, and training pays 5 points
+(`REWARD["opponent_fell"]`) whenever the opponent falls. The passivity
+warning applies only within 1.2 m, so standing off or turning away avoids it.
+Waiting for the other boxer to fall is therefore a paying strategy; that this
+is what drives the standoff is likely, not tested.
+
 ## What is open
 
 - Mirror bouts: run 6 falls 16 times in 32 bouts (8 in 16 distinct ones) against itself (run 5: 0),
@@ -717,6 +751,10 @@ meaningless, and the bout does not look like boxing.
     knockdowns to 6).
 
   The passivity warning (runs 20, 21) and training against itself (run 22)
-  each fixed one side and broke the other.
+  each fixed one side and broke the other. A varied pool (run 24) brought
+  the standoff back.
+- Falls without a punch count as knockdowns and pay in training. A slip rule
+  (no count, no points, no reward unless a clean punch came just before) is
+  untried.
 - Getting up inside the whole-body policy itself. Now a separate get-up
   policy takes over while the boxer is down ([get-up](getup.md)).
