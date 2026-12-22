@@ -1,5 +1,14 @@
 # Unassisted opponent-aware striking pilot
 
+> **Raw traces are not in the repository.** On 2026-12-22 the history was
+> rewritten to drop 5,212 `.npz` traces under `docs/results/striking-pilot/`
+> (4.2 GB of a 4.8 GB repository). The author keeps a local copy. Reports,
+> checksums, JSON results, videos and checkpoints stay, and so do the 54
+> `.npz` files the test suite needs (16 of them only from that date on). Where a pilot report says raw traces are
+> archived here, it means that local copy; the `tools/review_*`,
+> `tools/audit_*` and `tools/striking_*` scripts that read those traces need
+> it. Commits after the first removed trace have new hashes.
+
 ## Physical source and new policy
 
 The foundation remains certified and stopped at **474,992,640 consumed main

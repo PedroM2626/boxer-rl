@@ -55,7 +55,7 @@ the actual final, all consumed ledgers and the existing monitoring interval.
 ## Historical launch review
 
 Launched 2026-10-29 under `docs/gpu-bounded-learning.md`, implementation
-`f0cb0fd`, from the reviewed scaled prefix SHA
+`13891ae`, from the reviewed scaled prefix SHA
 `6432029087cb00e73e39bee3a974e07f47f598771bae05c519e1bcad616c2103`.
 The exclusive hidden WSL job is productive; inspect live state at
 `/home/pedro/boxing-runs/gpu-learning-v1/state.json` and the recorded host PID/
@@ -76,7 +76,7 @@ not an improvement credited to the continuing run. Distinct surviving known seed
 with neutral valid punches are four and three respectively. Mirror has no seed
 with valid reciprocal straight cycles by both agents. Stable boxing remains open.
 
-After baseline publication (`7821b9a`), the job enters real CUDA collection and
+After baseline publication (`8535fdf`), the job enters real CUDA collection and
 PPO. The first two 16,384-credit rollouts completed finite checkpoint validation
 without capacity/nonfinite failure or duplicate jobs. At that reviewed prefix,
 new optimized credits are **32,768**, consumed/optimized **9,470,976**, and SHA

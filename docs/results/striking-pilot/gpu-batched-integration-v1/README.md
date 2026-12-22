@@ -3,7 +3,7 @@
 Reviewed 2026-10-29. This is the conditional **1,024-credit** integration declared
 before the mechanics work, not a convergence experiment or a physical gate.
 The hidden persistent WSL launcher and both global physics/supervisor locks were
-used. Implementation was committed and pushed as `79bd1b5` before launch.
+used. Implementation was committed and pushed as `934e214` before launch.
 
 The source is the actual final v17 policy, SHA-256
 `f311640d78941546938412f5802cff872e0a3611c392f49a3b4719eefaa1f26a`.

@@ -5,6 +5,9 @@ conditional and why the next experiment was authorized. Detailed protocols,
 full physical results, limitations, checkpoints and accounting remain in the
 linked reports. This index does not replace those records or the live state.
 
+Raw pilot traces (`.npz`) left the repository on 2026-12-22; see the note in
+[striking-pilot.md](striking-pilot.md).
+
 Latest consolidated review: **2026-11-03**. Two unassisted G1 stacks box in
 native MuJoCo 120 s ring bouts under knockdown rules. The strongest is the
 striker (`checkpoints/striker`, one policy for footwork and both arms) on legs
@@ -1233,7 +1236,7 @@ boxing. No backend/solver adoption or new PPO follows from these small samples.
 The coordinator started the declared legacy measurement with formal before
 2,295,150 and separate ceiling 2,302,830. An automatic push raced a foreground
 push and got a stale-ref rejection; online verification shows the successful
-foreground descendant already contains comparison commit 235630b. No data or
+foreground descendant already contains comparison commit 2800dc7. No data or
 commit loss, rollback, force push, altered gate or budget extension.
 
 The retained legacy comparison completed sixteen episodes and an independent
@@ -1247,7 +1250,7 @@ recorded, non-stepping posed-model audit verifies that both models' torso IMU
 and body forward frames agree, ruling out a fixed frame rotation as explanation.
 These are reconstructed own-engine observations, not a current-model full gate
 or proof that an architecture is globally superior. All raw traces and reviews
-are archived and published by the coordinator (commit 8dbd5d1).
+are archived and published by the coordinator (commit 633912e).
 
 Legacy formal use is 3,359, total **2,298,509**; unused 4,321 expire. The full
 reviewed source-v17 checkpoint is retained, with lineage consumed/optimized

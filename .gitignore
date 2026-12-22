@@ -3,6 +3,26 @@ __pycache__/
 *.py[cod]
 .pytest_cache/
 runs/
+# Raw pilot traces (4.2 GB) are not versioned; the test suite reads these exceptions.
+docs/results/striking-pilot/**/*.npz
+!docs/results/striking-pilot/contact-progress-v15/reviewed-training-events/*.npz
+!docs/results/striking-pilot/lateral-command-v5/native/lateral_minus-corner-1-seed-23-swap-1.npz
+!docs/results/striking-pilot/directed-holdout-1441792/head-advance-1-role-0-seed-2000003-swap-0.npz
+!docs/results/striking-pilot/directed-holdout-1441792/head-advance-1-role-0-seed-2000004-swap-1.npz
+!docs/results/striking-pilot/directed-holdout-1441792/head-advance-1-role-0-seed-2000005-swap-0.npz
+!docs/results/striking-pilot/directed-holdout-1441792/head-advance-1-role-0-seed-2000007-swap-0.npz
+!docs/results/striking-pilot/directed-holdout-1441792/head-advance-1-role-0-seed-2000008-swap-0.npz
+!docs/results/striking-pilot/directed-holdout-1441792/head-advance-1-role-0-seed-2000009-swap-0.npz
+!docs/results/striking-pilot/directed-holdout-1441792/head-advance-1-role-0-seed-2000010-swap-1.npz
+!docs/results/striking-pilot/directed-holdout-1441792/head-advance-1-role-0-seed-2000012-swap-0.npz
+!docs/results/striking-pilot/directed-holdout-1441792/head-advance-1-role-0-seed-2000014-swap-1.npz
+!docs/results/striking-pilot/directed-holdout-1441792/head-advance-1-role-1-seed-2000006-swap-0.npz
+!docs/results/striking-pilot/directed-holdout-1441792/head-advance-1-role-1-seed-2000008-swap-0.npz
+!docs/results/striking-pilot/directed-holdout-1441792/head-advance-1-role-1-seed-2000014-swap-0.npz
+!docs/results/striking-pilot/directed-holdout-1441792/head-advance-1-role-1-seed-2000016-swap-1.npz
+!docs/results/striking-pilot/directed-holdout-1441792/head-advance-1-role-1-seed-2000017-swap-0.npz
+!docs/results/striking-pilot/directed-holdout-1441792/head-advance-1-role-1-seed-2000017-swap-1.npz
+!docs/results/striking-pilot/precontact-anchors-bc4000/anchors.npz
 *.log
 tools/*_report.txt
 tools/*_win.txt
