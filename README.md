@@ -93,7 +93,8 @@ bash tools/run_spar.sh boxer.spar_match --ring --seconds 120 --knockdowns 3 --se
   ([get-up](docs/getup.md#neutral-spots-after-the-count-2026-11-13)).
 * **Rhythm or wins.** `whole-body-power` (run 16) beats run 6 with pauses only
   when a clean punch must carry 2 N s (19–13); under the original rule it
-  loses 1–31. Runs 3 to 6 won by punch volume (3.6 clean punches a
+  loses 1–31. The recipe with another training seed (run 23) loses to run 6
+  0–32, so that win belongs to one policy, not to the recipe. Runs 3 to 6 won by punch volume (3.6 clean punches a
   second, 6 % of the time in pauses); the champion lands 1.2 a second and
   pauses half the time. A reward that stops trading blows from paying
   (run 12, `whole-body-style`) brings back the champion's pace, but it falls
@@ -198,6 +199,7 @@ since 2026-10-30, including the rejected ones.
 | 11-16 | Whole body: the bout clock | Step-by-step trace of `whole-body-power`'s mirror bouts; 60, 120 and 240 s bouts; `--fixed-clock`. Run 19 trained with the clock held. | A cluster of late knockdowns comes at 74–100 % of any bout length, backing off without contact, which fits a habit from 20 s episodes; others come early. Clock held at 0.5: 52 → 14 knockdowns against itself, 26–6 against run 6, but more falls against the striker. Run 19 stops falling but neither boxer attacks; rejected ([details](docs/whole-body.md#why-it-falls-against-itself-the-bout-clock)). |
 | 11-16 | Whole body: a passivity warning | `--idle-penalty`: reward lost while within 1.2 m and no punch reaches the opponent for 2 s. Runs 20 and 21 from `whole-body-power` with the clock held. | Both rejected: against `whole-body-power` they still stand off just out of reach (86–100 % paused). `whole-body-power` stays the best strong-and-boxing policy ([details](docs/whole-body.md#a-passivity-warning-runs-20-and-21-rejected)). |
 | 11-16 | Whole body: training against itself | Run 22: about 45 % of bouts against `whole-body-power`, 60 s episodes, the passivity warning, the clock held. | 0.375M boxes against itself and stays up (104 : 90, 2 kd in 16), but waits against other whole-body policies (1–15 vs run 6). Not promoted ([details](docs/whole-body.md#training-against-itself-run-22-not-promoted)). |
+| 12-22 | Whole body: checking `whole-body-power` | Its bouts with run 6 under the original rule; run 23, run 16's recipe with another training seed. | Loses 1–31 under the original rule. Run 23 loses to run 6 0–32 where run 16 won 19–13, and beats the champion and the striker 32–0 ([details](docs/whole-body.md#runs)). |
 
 ## Milestones since unassisted two-robot bouts (2026-10-30 onward)
 

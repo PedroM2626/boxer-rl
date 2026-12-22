@@ -561,6 +561,26 @@ differs: the rule removes 30 % of run 6's clean punches here and 17 % of
 `whole-body-power`'s. Run 6 is still the strongest boxer under the original
 rule.
 
+**One seed.** Run 23 (`runs/wb_ppo23.sh`, 2026-12-22) repeats run 16 with
+training seed 323 instead of 316 and nothing else changed. Its 1.0M step,
+chosen before training, in the same 32 bouts per matchup (`runs/wb_eval23.sh`):
+
+| 1.0M step vs | Run 16 (`whole-body-power`) | Run 23 |
+| --- | --- | --- |
+| run 6 | **19–13**, 232 : 233, knockdowns 6 : 19, 1.96/s, 33 % paused | **0–32**, 101 : 270, 3 : 2, 0.84/s, 77 % paused |
+| champion | 31–0–1, 281 : 7, 2 : 0, 18 % paused | 32–0, 286 : 32, 2 : 0, 14 % paused |
+| striker | 32–0, 144 : 10, 9 : 20, 60 % paused | 32–0, 285 : 30, 8 : 10, 15 % paused |
+| itself (16 distinct bouts) | 29 : 28, 26 knockdowns | 191 : 187, 11 knockdowns |
+
+The win over run 6 did not reproduce. No other step of run 23 comes close
+in its gate: 0–16 to 4–11 in the short bouts against run 6, 3–13 at best in
+the long ones; all were rejected. What did reproduce is beating the champion
+and the striker. Run 23 waits against run 6 but trades punches with itself,
+the reverse of run 16. So `whole-body-power` is one good policy, not
+evidence that its recipe beats run 6, and with two seeds the size of the
+seed effect is unknown. The one-seed comparisons between recipes on this
+page carry the same doubt.
+
 Videos: `fights/power_vs_run6_60s.mp4` (seed 0, 123 : 124, run 6 down at
 3.7 s) and `fights/power_vs_itself_60s.mp4` (seed 0, 99 : 83, one knockdown).
 
