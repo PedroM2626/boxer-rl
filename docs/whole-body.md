@@ -538,7 +538,7 @@ rule:
 | vs striker | 32–0 | 144 : 10 | 9 : 20 | 1.20 / 60 % | |
 | vs itself | — | 29 : 28 | 52 in all (26 in 16 distinct bouts) | 0.25 / 91 % | |
 
-It beats every opponent, run 6 included, and against run 6 it boxes at about
+Under this rule it beats every opponent, run 6 included, and against run 6 it boxes at about
 two clean punches a second with a third of the time in pauses. It also knocks
 run 6 down three times as often as it goes down. Against itself it breaks down: in 12 of the 16
 mirror pairings neither boxer lands more than 6 punches. Neither clinches
@@ -546,6 +546,20 @@ mirror pairings neither boxer lands more than 6 punches. Neither clinches
 restarts) come after 88 s, most with almost no punches landed. Two counter-punchers wait, and the policy, trained on
 20 s episodes, falls after standing for a minute and a half. Runs 17 and
 18 put it in its own pool and learned that standoff instead of fixing it.
+
+**Only under the power rule.** The same matchup under the original scoring
+rule (2026-12-22, `runs/orig_eval.sh`, seeds 0–15, corners swapped, 120 s):
+
+| `whole-body-power` vs run 6 | W–L–D | Clean punches | Knockdowns | Clean punches a second / paused |
+| --- | --- | --- | --- | --- |
+| power rule, clock running | 19–13 | 232 : 233 | 6 : 19 | 1.96 / 33 % |
+| original rule, clock running | **1–31** | 282 : 333 | 6 : 19 | 2.37 / 26 % |
+| original rule, clock held at 0.5 | **4–28** | 270 : 313 | 8 : 28 | 2.28 / 32 % |
+
+The knockdowns are the same with and without the power rule. Only the count
+differs: the rule removes 30 % of run 6's clean punches here and 17 % of
+`whole-body-power`'s. Run 6 is still the strongest boxer under the original
+rule.
 
 Videos: `fights/power_vs_run6_60s.mp4` (seed 0, 123 : 124, run 6 down at
 3.7 s) and `fights/power_vs_itself_60s.mp4` (seed 0, 99 : 83, one knockdown).
@@ -669,7 +683,9 @@ meaningless, and the bout does not look like boxing.
   but defends less (78 %). Slips are rare. Clashes are now counted apart
   from blocks; re-scored, `whole-body-style` still defends 83 % of the
   champion's punches (238 blocks and 27 clashes a bout).
-- Strong and boxing, and staying up against itself. This line closed on
+- Strong and boxing, and staying up against itself. All of this holds under
+  the power rule only: under the original rule `whole-body-power` loses to
+  run 6 1–31. This line closed on
   2026-11-16 with `whole-body-power` played with the clock held at 0.5
   (`--punch-impulse 2 --fixed-clock .5`) as the result. It beats run 6 26–6
   and the champion 32–0, at about two clean punches a second and a third of

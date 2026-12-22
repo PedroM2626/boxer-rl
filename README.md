@@ -91,7 +91,9 @@ bash tools/run_spar.sh boxer.spar_match --ring --seconds 120 --knockdowns 3 --se
   count ends, was not knocked down once in 32 counted bouts against the
   champion, but evaluations keep the reset
   ([get-up](docs/getup.md#neutral-spots-after-the-count-2026-11-13)).
-* **Rhythm or wins.** Runs 3 to 6 won by punch volume (3.6 clean punches a
+* **Rhythm or wins.** `whole-body-power` (run 16) beats run 6 with pauses only
+  when a clean punch must carry 2 N s (19–13); under the original rule it
+  loses 1–31. Runs 3 to 6 won by punch volume (3.6 clean punches a
   second, 6 % of the time in pauses); the champion lands 1.2 a second and
   pauses half the time. A reward that stops trading blows from paying
   (run 12, `whole-body-style`) brings back the champion's pace, but it falls
@@ -135,7 +137,7 @@ bash tools/run_spar.sh boxer.spar_match --ring --seconds 120 --knockdowns 3 --se
 
 **Checkpoints.** Current: `whole-body`, `spar`, `spar-native`, `tactics`,
 `arm-skill`, `striker`, `getup` (gets a fallen G1 up). Also kept:
-`whole-body-power` (run 16: beats run 6 under the power rule with a boxing rhythm, falls against itself), `whole-body-style` (run 12: the champion's rhythm, falls more), `whole-body-v2` (the previous whole-body policy, run 5), `whole-body-v1` (run 3), `whole-body-clone`
+`whole-body-power` (run 16: beats run 6 19–13 under the power rule with a boxing rhythm, loses to it 1–31 under the original rule, falls against itself), `whole-body-style` (run 12: the champion's rhythm, falls more), `whole-body-v2` (the previous whole-body policy, run 5), `whole-body-v1` (run 3), `whole-body-clone`
 (the whole-body policy's starting point, imitating the striker). Earlier, kept for comparison: `striker-v1` (first striker),
 `spar-v2` (rapid-punching legs), `spar-v1`, `spar-shorthook`,
 `spar-straight` (earlier spar motors), `tactics-arm-v1`, `tactics-ring-v1`,
