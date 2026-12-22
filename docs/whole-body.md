@@ -15,6 +15,13 @@ striker's arm style changed, its legs began to fall
 (`boxer/whole_body.py`) removes the hierarchy: one network sets every joint
 target the robot has, every control step.
 
+**Reading the "vs itself" numbers.** Bouts are deterministic, and `--swap`
+replays every seed with the corners exchanged. When a policy boxes itself
+that replay is the same bout again, so "32 bouts" are 16 distinct ones and
+each knockdown is counted twice (checked on the raw results, 2026-12-22).
+Totals against itself in this report are as recorded, doubled. Comparisons
+between policies stand, on half the evidence the count suggests.
+
 ## Interface
 
 | | Size | Contents |
@@ -468,7 +475,7 @@ itself). Evasions stay at 1 to 8 a bout.
 Goal: a policy that is strong and also boxes, with rhythm, pauses and a
 guard instead of volume.
 
-### Why run 6 wins: volume of light punches
+### Why run 6 wins: volume
 
 Each scored punch now records its speed at contact onset and its impulse
 over the 80 ms contact window (`ImpactScorecard.log`). 60 s bouts against
@@ -480,10 +487,11 @@ the champion (median, 10th to 90th percentile):
 | champion, against run 6 | 1.0 | 1.05 (0.57–1.6) | 2.5 (1.3–4.2) |
 | `whole-body-style` | 1.7 | 2.1 (1.2–3.1) | 0.80 (0.54–4.9) |
 
-Run 6's punches are fast but light, just over the 0.5 N s the scorecard
-asks for. The champion's straights are slow but carry about three times the
-impulse. Those impulses are a lower bound: the log stops at the first break
-in contact.
+Run 6 lands more than three times as many clean punches, and faster ones.
+The impulses are a lower bound, because the log stops at the first break in
+contact, and they do not show that run 6 punches lightly. An earlier version
+of this section said so and was wrong: when a clean punch must carry 2 N s
+(below), run 6 still lands 2.94 a second against 3.61, about 80 % of them.
 
 ### Two rules, the same for both corners
 
@@ -516,8 +524,8 @@ and a mirror check (`--mirror-gate 8`).
 | Run | From | Change | Outcome |
 | --- | --- | --- | --- |
 | 15 (`runs/wb_ppo15.sh`) | run 6 | run 6's recipe | Stronger and brawlier: each long-gate candidate beats run 6 16–0, at 2.7–3.1 clean punches a second and 7–16 % paused. Rejected (style). |
-| 16 (`runs/wb_ppo16.sh`) | run 6 | plus run 12's rhythm terms (`--taken-penalty 2.5 --in-range-reward 0 --hit-cooldown .6 --guard-reward 1`) | 1.0M beats run 6 9–7 in the long gate at 2.01 a second, 31 % paused; rejected by 0.01 on rate and for falls. Kept as **`whole-body-power`**. |
-| 17 (`runs/wb_ppo17.sh`) | `whole-body-power` | itself in the pool, fall penalty 100, `--style-gate 2.5 .2` | Passive: against `whole-body-power` 0.0–0.1 clean punches a second, 97–100 % paused, 20–33 knockdowns in 16 bouts. Rejected. |
+| 16 (`runs/wb_ppo16.sh`) | run 6 | plus run 12's rhythm terms (`--taken-penalty 2.5 --in-range-reward 0 --hit-cooldown .6 --guard-reward 1`) | 1.0M beats run 6 9–7 in the long gate at 2.01 a second, 31 % paused; rejected only for its rate, 0.01 over the limit (knockdowns 7 : 13 passed). Kept as **`whole-body-power`**. |
+| 17 (`runs/wb_ppo17.sh`) | `whole-body-power` | itself in the pool, fall penalty 100, `--style-gate 2.5 .2` | Passive: against `whole-body-power` 0.0–0.1 clean punches a second, 97–100 % paused, 11–33 knockdowns in 16 bouts. Rejected. |
 | 18 (`runs/wb_ppo18.sh`) | `whole-body-power` | as 17, but fall penalty 60, a punch taken costs 2 like one landed, 60 s episodes | The same standoff: 84–98 % paused, 23–34 knockdowns in 16 bouts against `whole-body-power`. Rejected. |
 
 `whole-body-power` (run 16's 1.0M step), 32 bouts of 120 s under the power
@@ -528,14 +536,14 @@ rule:
 | vs champion | 31–0–1 | 281 : 7 | 2 : 0 | 2.34 / 18 % | 97 % |
 | vs run 6 | **19–13** | 232 : 233 | **6 : 19** | 1.96 / 33 % | 42 % |
 | vs striker | 32–0 | 144 : 10 | 9 : 20 | 1.20 / 60 % | |
-| vs itself | — | 29 : 28 | 52 in all | 0.25 / 91 % | |
+| vs itself | — | 29 : 28 | 52 in all (26 in 16 distinct bouts) | 0.25 / 91 % | |
 
 It beats every opponent, run 6 included, and against run 6 it boxes at about
 two clean punches a second with a third of the time in pauses. It also knocks
 run 6 down three times as often as it goes down. Against itself it breaks down: in 12 of the 16
 mirror pairings neither boxer lands more than 6 punches. Neither clinches
-(0 s of body contact). Most knockdowns come after 85 s with almost no
-punches thrown. Two counter-punchers wait, and the policy, trained on
+(0 s of body contact). Three quarters of the falls (18 of 24 distinct
+restarts) come after 88 s, most with almost no punches landed. Two counter-punchers wait, and the policy, trained on
 20 s episodes, falls after standing for a minute and a half. Runs 17 and
 18 put it in its own pool and learned that standoff instead of fixing it.
 
@@ -551,18 +559,21 @@ a minute and a half. Then one backs away, speeding up from 0.1 to 0.9 m/s
 within a second, and falls.
 
 Every policy observes the bout clock, `[share of the bout gone, 1 − that]`
-(`tactics_env.observe`). Training episodes last 20 s. Knockdowns with no
-exchange come at the same share of the bout, whatever its length (6 mirror
-bouts per length):
+(`tactics_env.observe`). Training episodes last 20 s. A cluster of
+knockdowns comes late, at the same share of the bout whatever its length
+(6 mirror bouts per length):
 
-| Bout | Late knockdowns | Share of the bout |
+| Bout | Knockdowns in the last 26 % | Share of the bout |
 | --- | --- | --- |
 | 60 s | 44–55 s | 0.74–0.91 |
 | 120 s | 90–117 s | 0.75–0.98 |
 | 240 s | 178–239 s | 0.74–1.0 |
 
-The policy learned a habit for the end of an episode: back off. Seed 0 falls
-at 92.6 s in a 120 s bout and never in 240 s.
+This fits a habit learned for the end of an episode: back off. Seed 0 falls
+at 92.6 s in a 120 s bout and never in 240 s. The clock does not explain
+every fall. Others come early, some also with no exchange: at 11.5 s and
+16.2 s in the 60 s bouts, and four times between 10 s and 66 s in one 240 s
+bout.
 
 `--fixed-clock` (`spar_match`, `native_finetune`, through
 `BOXER_FIXED_CLOCK`, `paired_foundation.bout_clock`) holds the clock at one
@@ -571,16 +582,20 @@ value for every policy. With the clock held at 0.5 and no retraining,
 
 | `whole-body-power` vs | Clock running | Clock held at 0.5 |
 | --- | --- | --- |
-| itself | 52 knockdowns | 14 knockdowns |
+| itself (16 distinct bouts, counted twice) | 52 knockdowns | 14 knockdowns |
 | run 6 | 19–13, knockdowns 6 : 19 | **26–6**, 8 : 28 |
 | champion | 31–0–1 | 32–0, 307 : 4 |
 | striker | 32–0, knockdowns 9 : 20 | 21–2–9, **15 : 6**, 0.68 clean punches a second |
+
+Over the 16 distinct mirror bouts, holding the clock removes the falls after
+88 s (18 to 0) and leaves the earlier ones (6 to 7). It is not better
+everywhere: against the striker it wins less and falls more.
 
 Run 6 against itself does not improve (24 knockdowns in 32 bouts), so its
 mirror falls have another cause.
 
 Run 19 (`runs/wb_ppo19.sh`): run 16's recipe from `whole-body-power` with
-the clock held at 0.5 in training and gates. It fell less (3–10 knockdowns
+the clock held at 0.5 in training and gates. It fell less (4–10 knockdowns
 in 16 long bouts against `whole-body-power`), but neither boxer attacked:
 0.0–0.4 clean punches a second, 85–100 % paused, mostly draws. Against run 6
 its best step went 9–7 with knockdowns 6 : 5. Rejected.
@@ -632,12 +647,12 @@ it waits, and it loses to run 6. Later steps fall more: 13 knockdowns in
 **Left open: the standoff.** Against an opponent like itself, waiting
 pays. The rhythm terms make a punch taken cost more than one landed, and
 nothing rewards staying active. In nine of the 16 mirror pairings with the
-clock held, neither boxer throws a punch. That makes the fall test
+clock held, neither boxer lands a clean punch. That makes the fall test
 meaningless, and the bout does not look like boxing.
 
 ## What is open
 
-- Mirror bouts: run 6 falls 16 times in 32 bouts against itself (run 5: 0),
+- Mirror bouts: run 6 falls 16 times in 32 bouts (8 in 16 distinct ones) against itself (run 5: 0),
   mostly after a minute. Neither self-play (run 7) nor a smaller bank share
   (run 8) fixed it without losing elsewhere. Run 9 repeated run 6's recipe
   with the mirror bout in the long gate (`--mirror-gate`), but with its
@@ -658,10 +673,10 @@ meaningless, and the bout does not look like boxing.
   2026-11-16 with `whole-body-power` played with the clock held at 0.5
   (`--punch-impulse 2 --fixed-clock .5`) as the result. It beats run 6 26–6
   and the champion 32–0, at about two clean punches a second and a third of
-  the time in pauses against run 6, and it falls 14 times in 32 bouts against
-  itself. Still open:
+  the time in pauses against run 6, and it falls 7 times in 16 distinct
+  bouts against itself. Still open:
   - a standoff against itself: in 9 of the 16 mirror pairings neither boxer
-    attacks;
+    lands a clean punch;
   - falls and passivity against the striker with the clock held (15
     knockdowns to 6).
 

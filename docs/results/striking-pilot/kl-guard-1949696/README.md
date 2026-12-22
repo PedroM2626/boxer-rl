@@ -37,7 +37,7 @@ below. No promotion or main adoption follows. See
 
 | Policy | Original +8,192 | Original +16,384 | Fresh final survival | Fresh surviving mirror red / blue events | Fresh reciprocal episodes |
 | --- | --- | --- | --- | --- | --- |
-| Source | — | — | 8/7/8 | 5 / 16 | 4 |
+| Source | â€” | â€” | 8/7/8 | 5 / 16 | 4 |
 | KL guard | FAIL 6/8/6 | FAIL 5/8/5 | 6/8/5 | 6 / 4 | 3 |
 | Control | PASS 7/8/7 | FAIL 4/5/3 | 7/6/5 | 5 / 7 | 4 |
 

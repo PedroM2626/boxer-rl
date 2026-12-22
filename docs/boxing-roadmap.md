@@ -3,7 +3,11 @@
 The [trajectory and experiment index](experiment-history.md) records reviewed
 successes, failed approaches and the documentation protocol for every continuation.
 
-## Current plan (2026-10-30)
+## Plan of 2026-10-30 (historical)
+
+Most of this plan is done. Current open items are in
+[completion status](completion-status.md) and
+[whole body](whole-body.md#what-is-open).
 
 The [sparring motor](spar-motor.md) makes two free G1s box for 20 s without
 falling. The remaining work is the boxing brain and the move set:
@@ -31,8 +35,8 @@ falling. The remaining work is the boxing brain and the move set:
    after a fall and stops it at the third knockdown (the G1s cannot get up by
    themselves). 180 s bouts: 10 knockdowns in 16 bouts, all went the
    distance. **Roped ring done** ([tactics](tactics.md#roped-ring-2026-10-31)):
-   a 4 m ring with springy ropes; the champion trained inside it. Still open:
-   getting up unaided, and evaluation against a league of past tactical
+   a 4 m ring with springy ropes; the champion trained inside it. **Getting
+   up done** (2026-11-12, [get-up](getup.md)). Still open: evaluation against a league of past tactical
    policies.
 
 The historical plan below is kept as a record of earlier work.

@@ -295,9 +295,10 @@ holding the normal or the high guard; 8 bouts of 20 s per row
 | 0.52 m | 25.3 % / 1.7 % | 7.1 % / 3.0 % | 5.9 % / **10.1 %** |
 | 0.45 m | 42.9 % / 1.5 % | 17.6 % / 20.4 % | 17.2 % / 18.3 % |
 
-Against a held high guard the uppercut is the only punch that lands from
-range. Against the normal guard the straight lands two to seven times more
-often at every distance.
+Against a held high guard the uppercut lands best from range (8–10 %), ahead
+of the hook (1–3 %) and the straight (0–2 %); at 0.45 m the hook is level
+with it. Against the normal guard the straight lands 2.4 to 5.1 times as
+often as either at every distance.
 
 ### Tactics interface
 
@@ -316,7 +317,7 @@ Two native fine-tunes from `checkpoints/tactics`, 2M steps each. Settings:
 - pool: the champion, the level-hook and high-guard champions, and the striker;
 - 30 % scripted bouts, 60 % of those with a held high guard;
 - learning rate 3e-5, ring and arm skill on;
-- gate: 8 short-gate candidates, then 4 long checks against the champion and the striker.
+- gate: 5 short-gate candidates (steps 0 to 2M), then 4 long checks against the champion and the striker.
 
 | Run | Extra | Uppercut share while training | Gate pick (1.5M): long vs champion, vs striker | Confirmation, 48 bouts |
 | --- | --- | --- | --- | --- |
@@ -333,9 +334,9 @@ still a better straight-and-footwork tactic: it beats the champion
 `checkpoints/tactics-upper-v1` and not promoted, so the champion and all
 earlier comparisons stay as they are.
 
-This is the same result as for the hook. Under this scorecard the opponents
-rarely hold the high guard long enough for the uppercut to pay, and the
-straight is faster and lands more. Making uppercuts matter would need:
+This is the same result as for the hook. A likely reason is that the straight
+is faster and lands more against a normal guard. How long the opponents hold
+the high guard was not measured. Making uppercuts matter might need:
 
 - opponents that hold the high guard more;
 - or a scorecard that pays for punches that get through a guard.

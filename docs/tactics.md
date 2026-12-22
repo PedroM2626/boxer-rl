@@ -225,6 +225,19 @@ taken stayed near 14, and falls rose a little. **Unlike every batched
 continuation, native strength improves monotonically.** This confirms that the
 earlier drift came from the physics mismatch, not from self-play itself.
 
+PPO and reward flags of `native_finetune` that the reports do not explain
+elsewhere (`--help` lists all of them):
+
+| Flag | Default | Meaning |
+| --- | --- | --- |
+| `--unroll` | 256 | steps per worker per PPO iteration |
+| `--minibatches` | 4 | minibatches per epoch |
+| `--entropy-cost` | 1e-3 | entropy bonus |
+| `--lam` | 0.95 | GAE λ |
+| `--hit-reward` | the `REWARD` table's `hit` | reward per clean punch landed |
+| `--mirror-bank-fraction` | 0.15 | with `--mirror-bank`: share of bouts starting from a banked state |
+| `--mirror-opponent` | `checkpoints/whole-body` | with `--mirror-bank`: the opponent in those bouts |
+
 ### Second native round: plateau
 
 A further 3M native steps started from the new champion, with the champion,
@@ -289,7 +302,8 @@ Until now the first fall ended a bout. `boxer.spar_match --knockdowns N`
   tilted), not the foundation's self-trip rule (a foot touching the robot's
   own other foot or shin); see [spar motor](spar-motor.md#phantom-shins-and-real-falls-2026-11-01).
   The results in this section predate that change.
-* The G1s cannot get up by themselves, so the referee restarts the bout:
+* The G1s could not get up by themselves then (a [get-up policy](getup.md)
+  exists since 2026-11-12, `--getup`), so the referee restarts the bout:
   both robots are reset standing at fresh, randomized starting positions
   2 m apart. Punches in flight are cancelled. Scores and the bout clock
   carry on; the reset takes no bout time.
@@ -495,4 +509,6 @@ JSONs are in `runs/tactics/eval/`.
 * **Move set.** Hooks, the high guard (2026-10-31) and the uppercut
   (2026-11-15) are in ([moves](moves.md)); the learned tactics still throw
   almost only straights.
-* **Bouts end at the first knockdown.** Standing back up is not trained.
+* **Falls.** Solved since: [knockdown rules](#knockdown-rules-2026-10-31)
+  restart the bout, and a separate [get-up policy](getup.md) stands a fallen
+  G1 up.

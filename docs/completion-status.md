@@ -1,14 +1,23 @@
 # Functional completion estimate and remaining evidence
 
-**Update 2026-10-31: about 75 %** (60 % after the motor, plus learned tactics that improve under native fine-tuning). The [sparring motor](spar-motor.md) closes
-the stability gap that held this estimate at 40 %. Two unassisted robots now
-exchange punches for 20 s in 8/8 bouts (18.6 clean punches per bout, zero
-falls). Still outstanding: learned tactics (punch selection is scripted),
-defense and blocking, punch types beyond straight punches, clinch breaking,
-and longer or multi-knockdown rounds. The 2026-10-29 text below is the
-historical record.
+**Reviewed 2026-12-22.** Unassisted two-robot boxing works: bouts of 120 s in
+a roped ring under knockdown rules, with learned footwork, punches and guard.
+This page no longer gives a current percentage: the earlier 40 % and 75 %
+were subjective estimates, not measurements.
 
-| Capability (2026-10-30) | Evidence/status |
+Still outstanding:
+
+* staying up and boxing at once in bouts of a whole-body policy against
+  itself ([whole body](whole-body.md#what-is-open));
+* slips: evasions are rare, and the guard does nearly all the defending;
+* learned use of hooks and uppercuts by the tactics policy
+  ([moves](moves.md#uppercut-2026-11-15));
+* getting up inside the whole-body policy (now a separate policy);
+* any sim-to-real work.
+
+The text from "Reviewed 2026-10-29" down is the historical record.
+
+| Capability | Evidence/status |
 | --- | --- |
 | Balance while punching and being shoved | `spar` motor: 100 % solo survival, full gate pass |
 | Two-sided unassisted exchanges | 8/8 bouts × 20 s, both corners score and win |
@@ -16,7 +25,7 @@ historical record.
 | Defense | High guard learned and effective (opponent clean punches 15 → 8.9) |
 | Long rounds | 120 s bouts: 15/16 go the distance, 1 knockdown, scoring to the final second, after a footwork fix that stops boxers drifting until they face away ([tactics](tactics.md#long-rounds-120-s-2026-10-31)) |
 | Ring | 4 m roped ring scaled to the G1; ring-trained champion: 14–2 and 2 knockdowns in 16 bouts of 120 s, ropes touched 0.6 s per boxer ([tactics](tactics.md#roped-ring-2026-10-31)) |
-| Knockdowns | Referee rules: a knockdown is counted and the bout restarts; 3 knockdowns is a TKO. 180 s bouts: 10 knockdowns in 16, all went the distance. The robots cannot get up unaided ([tactics](tactics.md#knockdown-rules-2026-10-31)) |
+| Knockdowns | Referee rules: a knockdown is counted and the bout restarts; 3 knockdowns is a TKO. 180 s bouts: 10 knockdowns in 16, all went the distance. A separate policy gets a fallen G1 up in about 1 s, optional in bouts ([get-up](getup.md)) ([tactics](tactics.md#knockdown-rules-2026-10-31)) |
 | Learned punches | Arm skill corrects each punch toward the real target: 39–4–5 over 48 bouts with identical tactics, landing 41 % → 50 % ([arm skill](arm-skill.md)) |
 | Hooks, uppercuts, slips | Hooks and uppercuts implemented; the learned tactics use neither, since straights land more under this scorecard ([moves](moves.md#uppercut-2026-11-15)); slips outstanding |
 | Strong and boxing | `whole-body-power` with a clean punch needing 2 N s and the bout clock held: beats run 6 26–6 and the champion 32–0 at about two clean punches a second and a third of the time paused; mirror standoff and striker falls open ([whole body](whole-body.md#punches-with-weight-runs-15-to-18-whole-body-power-kept)) |
