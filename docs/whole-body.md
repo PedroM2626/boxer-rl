@@ -718,6 +718,32 @@ warning applies only within 1.2 m, so standing off or turning away avoids it.
 Waiting for the other boxer to fall is therefore a paying strategy; that this
 is what drives the standoff is likely, not tested.
 
+### Slip rule implemented and measured (2026-12-29)
+
+`--slip-window SECONDS` (`BOXER_SLIP_WINDOW`, `paired_foundation.slip_window`)
+was added to `spar_match` and `native_finetune` (tested in
+`tests/test_slip_rule.py`, 3/3 passed). A fall counts as a knockdown (points,
+TKO count, and `REWARD["opponent_fell"]` in training) only if the opponent
+landed a clean punch within the previous `SECONDS`; otherwise it is recorded
+as a slip and still triggers a referee restart (or count with `--getup`).
+
+Evaluating already-trained checkpoints without retraining
+(`tools/repro/slip_eval.sh`, 120 s ring bouts, `--knockdowns 3
+--slip-window 2.0`):
+
+| Matchup | Bouts | Knockdowns | Slips | Slip share | Stoppages | W–L–D | Clean punches / bout |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| `whole-body-power` vs run 6 (original rule, clock running) | 16 (seeds 0–7, swap) | 1 (0 : 1) | 14 | 93 % | 0 | 0–16–0 | 274.1 : 321.8 |
+| `whole-body-power` vs run 6 (`--punch-impulse 2 --fixed-clock .5`) | 16 (seeds 0–7, swap) | 3 (1 : 2) | 14 | 82 % | 0 | 14–2–0 | 231.5 : 213.7 |
+| `whole-body-power` vs itself (`--punch-impulse 2 --fixed-clock .5`) | 16 distinct (seeds 0–15) | 3 (2 : 1) | 4 | 57 % | 0 | 6–1–9 | 74.2 : 67.6 |
+| run 6 vs itself (original rule, clock running) | 16 distinct (seeds 0–15) | 2 (0 : 2) | 6 | 75 % | 0 | 12–4–0 | 391.5 : 380.8 |
+
+Across all 64 bouts, **38 of 47 falls (81 %) were slips**, not punch-caused
+knockdowns, and there were no TKO stoppages. Re-scoring existing policies
+does not change the standoff (`whole-body-power` vs itself still has 9 draws
+out of 16); testing whether *training* with `--slip-window 2.0` reduces
+standoffs requires retraining.
+
 ## What is open
 
 - Mirror bouts: run 6 falls 16 times in 32 bouts (8 in 16 distinct ones) against itself (run 5: 0),
@@ -754,7 +780,8 @@ is what drives the standoff is likely, not tested.
   each fixed one side and broke the other. A varied pool (run 24) brought
   the standoff back.
 - Falls without a punch count as knockdowns and pay in training. A slip rule
-  (no count, no points, no reward unless a clean punch came just before) is
-  untried.
+  (`--slip-window SECONDS`, `BOXER_SLIP_WINDOW`) is now implemented and
+  measured on existing checkpoints (38 of 47 falls in 64 bouts were slips;
+  above); *training* with it to test whether it fixes the standoff is untried.
 - Getting up inside the whole-body policy itself. Now a separate get-up
   policy takes over while the boxer is down ([get-up](getup.md)).

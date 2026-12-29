@@ -128,6 +128,7 @@ class NativeBout:
         self.idle_penalty = (style or {}).get("idle", 0.)
         self.idle_seconds = (style or {}).get("idle_seconds", 2.)
         self.idle_range = (style or {}).get("idle_range", 1.2)
+        self.slip_window = (style or {}).get("slip_window", 0.)
         self.reset()
 
     def learner_fall_penalty(self):
@@ -173,6 +174,7 @@ class NativeBout:
         self.last_landed = (None, -np.inf)
         self.pending_defense = []
         self.last_attack = 0.
+        self.last_hit_time = -np.inf
 
     def idle(self, attacked, distance, now):
         """1 while the learner stands within ``idle_range`` of the opponent and
@@ -296,21 +298,27 @@ class NativeBout:
         legs = pair.legs_touching()
         tilt = tilt_penalty(pair.observation(np.zeros((2, 3)))[i]) if self.tilt_cost else 0.
         REWARD = self.reward
-        rewarded = self.rewarded_hits(scored[i], (self.t + 1) * pair.dt)
+        now = (self.t + 1) * pair.dt
+        if scored[i] > 0:
+            self.last_hit_time = now
+        opp_kd = fallen[1 - i] and not fallen[i]
+        if self.slip_window > 0:
+            opp_kd = opp_kd and (now - self.last_hit_time <= self.slip_window)
+        rewarded = self.rewarded_hits(scored[i], now)
         landed_move = self.arms[i].move if self.combo_reward and not self.arms[i].ready else None
-        combo = self.combo(scored[i], landed_move, (self.t + 1) * pair.dt) if self.combo_reward else 0.
+        combo = self.combo(scored[i], landed_move, now) if self.combo_reward else 0.
         defense = self.held_defense(REWARD["blocked"] * outcome.get("blocked", (0., 0.))[1 - i]
                                     + REWARD["evaded"] * outcome.get("evaded", (0., 0.))[1 - i],
-                                    (self.t + 1) * pair.dt, bool(fallen[i]))
+                                    now, bool(fallen[i]))
         attacked = bool(scored[i] + sum(outcome.get(key, (0., 0.))[i]
                                         for key in ("blocked", "clashed", "missed")))
         guard = guard_closeness(self.arms[i]) if self.guard_reward and hasattr(self.arms[i], "arm_pose") else 0.
         reward = (REWARD["hit"] * rewarded - REWARD["taken"] * scored[1 - i]
-                  - self.learner_fall_penalty() * fallen[i] + REWARD["opponent_fell"] * (fallen[1 - i] and not fallen[i])
+                  - self.learner_fall_penalty() * fallen[i] + REWARD["opponent_fell"] * opp_kd
                   + pair.dt * REWARD["in_range"] * np.exp(-((distance - REACH) / .15) ** 2)
                   + pair.dt * self.guard_reward * guard
                   + defense + self.variety_reward * varied + self.combo_reward * combo
-                  - pair.dt * self.idle_penalty * (self.idle(attacked, distance, (self.t + 1) * pair.dt)
+                  - pair.dt * self.idle_penalty * (self.idle(attacked, distance, now)
                                                    if self.idle_penalty else 0.)
                   - REWARD["punch"] * launched - pair.dt * self.leg_contact_penalty * legs
                   - self.arm_motion_cost * motion - pair.dt * self.tilt_cost * tilt)
@@ -564,6 +572,9 @@ def main(argv=None):
     parser.add_argument("--punch-impulse", type=float,
                         help="power rule for training and gate bouts: impulse (N s) a clean punch must "
                              "carry (default 0.5, ImpactScorecard)")
+    parser.add_argument("--slip-window", type=float, default=0.,
+                        help="slip rule: seconds after a clean punch within which an opponent fall "
+                             "pays opponent_fell and counts as a knockdown in gates (0 disables)")
     parser.add_argument("--combo-reward", type=float, default=0.,
                         help="tactics: reward for a clean punch landing within 2 s of a clean punch of another kind")
     parser.add_argument("--idle-penalty", type=float, default=0.,
@@ -629,6 +640,9 @@ def main(argv=None):
     if args.punch_impulse is not None:
         from boxer.paired_foundation import PUNCH_IMPULSE_ENV
         os.environ[PUNCH_IMPULSE_ENV] = str(args.punch_impulse)
+    if args.slip_window:
+        from boxer.paired_foundation import SLIP_WINDOW_ENV
+        os.environ[SLIP_WINDOW_ENV] = str(args.slip_window)
     _configure_worker_env()
 
     import jax
@@ -692,7 +706,8 @@ def main(argv=None):
                                    blocked=args.block_reward, evaded=args.evade_reward,
                                    hit_cooldown=args.hit_cooldown, guard=args.guard_reward,
                                    defense_hold=args.defense_hold, variety=args.variety_reward,
-                                   combo=args.combo_reward, idle=args.idle_penalty).items() if v is not None}
+                                   combo=args.combo_reward, idle=args.idle_penalty,
+                                   slip_window=args.slip_window).items() if v is not None}
     pipes, processes = [], []
     for w in range(args.workers):
         parent, child = context.Pipe()

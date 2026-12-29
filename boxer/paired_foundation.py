@@ -39,6 +39,18 @@ ROPE_CONTACTS = (scene.HAND_GEOMS + scene.FOREARM_GEOMS + scene.UPPER_TARGET_GEO
 
 PUNCH_IMPULSE_ENV = 'BOXER_PUNCH_IMPULSE'
 FIXED_CLOCK_ENV = 'BOXER_FIXED_CLOCK'
+SLIP_WINDOW_ENV = 'BOXER_SLIP_WINDOW'
+
+
+def slip_window(seconds=None):
+    """Seconds after a clean punch within which an opponent's fall counts as a
+    knockdown rather than a slip (0 disables the rule: every fall counts).
+    Reads ``BOXER_SLIP_WINDOW`` when ``seconds`` is None so training workers
+    and gate matches inherit it."""
+    if seconds is not None:
+        return float(seconds)
+    env = os.environ.get(SLIP_WINDOW_ENV)
+    return float(env) if env else 0.
 
 
 def bout_clock(step, steps):

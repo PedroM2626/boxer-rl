@@ -13,8 +13,9 @@ Still outstanding:
 * learned use of hooks and uppercuts by the tactics policy
   ([moves](moves.md#uppercut-2026-11-15));
 * getting up inside the whole-body policy (now a separate policy);
-* a slip rule (not counting or rewarding falls that do not follow a clean
-  punch; see [run 24](whole-body.md#a-varied-pool-run-24-rejected));
+* retraining with the slip rule (`--slip-window 2.0`, implemented and
+  measured on existing checkpoints on 2026-12-29: 38 of 47 falls were slips;
+  see [whole body](whole-body.md#slip-rule-implemented-and-measured-2026-12-29));
 * multi-seed evaluation of the whole-body recipe comparisons (runs 9 and 23
   show large seed variance);
 * any sim-to-real work.

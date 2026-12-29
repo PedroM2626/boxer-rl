@@ -217,7 +217,7 @@ def _body(pair, i):
 
 def bout(pair, motor, seed, seconds=20.0, record=False, brains=None, knockdowns=1, arm_skills=None,
          frame_every=2, clinch_break=0., getup=None, count_seconds=10., mandatory_count=MANDATORY_COUNT,
-         count_separate=0., observer=None):
+         count_separate=0., observer=None, slip_seconds=None):
     """One bout; ``brains`` maps corner -> PolicyBrain, others are scripted.
 
     ``knockdowns``: knockdowns of one boxer that stop the bout (1: the first
@@ -246,14 +246,17 @@ def bout(pair, motor, seed, seconds=20.0, record=False, brains=None, knockdowns=
         with jax.default_device(jax.devices('cpu')[0]):
             return _bout(pair, motor, seed, seconds, record, brains, knockdowns, arm_skills or {},
                          frame_every, clinch_break, getup, count_seconds, mandatory_count, count_separate,
-                         observer)
+                         observer, slip_seconds)
     finally:
         pair.self_trip_falls = trips
         pair.stop_on_fall = True
 
 
 def _bout(pair, motor, seed, seconds, record, brains, knockdowns, arm_skills, frame_every=2, clinch_break=0.,
-          getup=None, count_seconds=10., mandatory_count=MANDATORY_COUNT, count_separate=0., observer=None):
+          getup=None, count_seconds=10., mandatory_count=MANDATORY_COUNT, count_separate=0., observer=None,
+          slip_seconds=None):
+    from boxer.paired_foundation import slip_window as resolve_slip_window
+    slip_seconds = resolve_slip_window(slip_seconds)
     if getup is not None and not pair.floor_body:
         raise ValueError("getting up needs a pair built with floor_body colliders")
     rng = np.random.default_rng(seed)
@@ -267,6 +270,7 @@ def _bout(pair, motor, seed, seconds, record, brains, knockdowns, arm_skills, fr
     hooks, uppercuts, guarded, high = np.zeros(2, int), np.zeros(2, int), np.zeros(2, int), [False, False]
     fallen = np.zeros(2, bool)
     downs, restarts = np.zeros(2, int), []
+    slips, last_hit_time = np.zeros(2, int), np.full(2, -np.inf)
     turned_away = np.zeros(2, int)      # steps facing more than 45 deg off the opponent
     roped = np.zeros(2, int)            # steps touching the ropes
     clinched, holding, breaks = 0, 0, []   # steps in body contact, current spell, referee breaks
@@ -367,6 +371,10 @@ def _bout(pair, motor, seed, seconds, record, brains, knockdowns, arm_skills, fr
                                # growing over the punch's contact window.
                                **({} if not log else dict(punches=log[-int(outcome['scored'].sum()):]))))
         scored += outcome['scored']
+        if outcome['scored'].any():
+            for k in range(2):
+                if outcome['scored'][k] > 0:
+                    last_hit_time[k] = elapsed
         if 'stamina' in outcome:
             stamina_sum += outcome['stamina']
             stamina_low = np.minimum(stamina_low, outcome['stamina'])
@@ -381,7 +389,14 @@ def _bout(pair, motor, seed, seconds, record, brains, knockdowns, arm_skills, fr
             times.append((elapsed, scored.copy(), downs.copy()))
         if outcome['done']:
             fallen = np.asarray(outcome['fallen'], bool)
-            downs += fallen
+            if slip_seconds > 0:
+                real_kd = fallen & ((elapsed - last_hit_time[::-1]) <= slip_seconds)
+                slip = fallen & ~real_kd
+                slips += slip
+                downs += real_kd
+            else:
+                real_kd, slip = fallen, np.zeros(2, bool)
+                downs += fallen
             if downs.max() >= knockdowns or t == steps - 1:
                 break
             if getup is not None:
@@ -391,12 +406,17 @@ def _bout(pair, motor, seed, seconds, record, brains, knockdowns, arm_skills, fr
                 counts.append(dict(time=round(elapsed, 3), fallen=fallen.tolist(), seconds_down=None))
                 pair.done, pair.stop_on_fall = False, False
                 arms = [_new_arm(pair, brain) for brain in brains]   # back to the guard
+                last_hit_time[:] = -np.inf
                 continue
             # The referee's restart: both boxers stand again at fresh spots.
-            restarts.append(dict(time=round(elapsed, 3), fallen=fallen.tolist()))
+            entry = dict(time=round(elapsed, 3), fallen=fallen.tolist())
+            if slip_seconds > 0:
+                entry['slip'] = slip.tolist()
+            restarts.append(entry)
             pair.reset(seed=int(rng.integers(1 << 30)))
             arms = [_new_arm(pair, brain) for brain in brains]
             fallen = np.zeros(2, bool)
+            last_hit_time[:] = -np.inf
             last_arms = None
         elif clinch_break and holding * pair.dt >= clinch_break and t < steps - 1:
             # The referee's break: separated to fresh spots, nothing counted.
@@ -420,6 +440,7 @@ def _bout(pair, motor, seed, seconds, record, brains, knockdowns, arm_skills, fr
     result = dict(seed=seed, seconds=round(min(steps, t + 1) * pair.dt, 2), clean_punches=scored.tolist(),
                   knockdowns_suffered=downs.tolist(), restarts=restarts, counts=counts,
                   counted_out=counted_out.tolist(), cards=cards.tolist(),
+                  **({} if slip_seconds <= 0 else dict(slips_suffered=slips.tolist(), slip_window=slip_seconds)),
                   punches_thrown=thrown.tolist(), hooks_thrown=hooks.tolist(),
                   uppercuts_thrown=uppercuts.tolist(),
                   high_guard_seconds=(guarded * pair.dt).round(2).tolist(),
@@ -564,6 +585,9 @@ def main(argv=None):
                         help='hold the bout clock the policies observe at this share of the bout')
     parser.add_argument('--punch-impulse', type=float,
                         help='power rule: impulse (N s) a clean punch must carry (default 0.5)')
+    parser.add_argument('--slip-window', type=float,
+                        help='slip rule: seconds after a clean punch within which an opponent fall '
+                             'counts as a knockdown (0 or omitted: every fall counts)')
     parser.add_argument('--stamina', type=float, nargs='+', metavar='VALUE',
                         help='arm fatigue for both corners: energy store (J), refill rate (W) and '
                              'optionally the strength left when empty (paired_foundation.Stamina)')
@@ -578,6 +602,10 @@ def main(argv=None):
         import os
         from boxer.paired_foundation import PUNCH_IMPULSE_ENV
         os.environ[PUNCH_IMPULSE_ENV] = str(args.punch_impulse)
+    if args.slip_window is not None:
+        import os
+        from boxer.paired_foundation import SLIP_WINDOW_ENV
+        os.environ[SLIP_WINDOW_ENV] = str(args.slip_window)
     params, metadata = load_policy_params(args.checkpoint)
     tactics = {i: load_brain(path)
                for i, path in enumerate((args.red_tactics, args.blue_tactics)) if path}
@@ -635,6 +663,9 @@ def main(argv=None):
                    knockdowns=sum(b['method'] == 'knockdown' for b in bouts),
                    stoppages=sum(b['method'] in ('knockdown', 'tko', 'ko', 'double knockdown') for b in bouts),
                    total_knockdowns=int(sum(sum(b['knockdowns_suffered']) for b in bouts)),
+                   **({} if not args.slip_window else dict(
+                       total_slips=int(sum(sum(b.get('slips_suffered', (0, 0))) for b in bouts)),
+                       slip_window=args.slip_window)),
                    mean_seconds=float(np.mean([b['seconds'] for b in bouts])),
                    clean_punches_per_bout=float(np.mean([sum(b['clean_punches']) for b in bouts])),
                    punches_thrown_per_bout=float(np.mean([sum(b['punches_thrown']) for b in bouts])),
