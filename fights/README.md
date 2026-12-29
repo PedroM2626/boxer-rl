@@ -67,7 +67,7 @@ run 6's 7 ([whole body](../docs/whole-body.md#falls-against-itself-runs-7-to-11-
 
 ## Getting up
 
-`getup_from_the_floor.mp4` and `.gif`: `checkpoints/getup` standing four G1s
+`getup_from_the_floor.mp4` and `getup_from_the_floor.gif`: `checkpoints/getup` standing four G1s
 up from lying starts, one after another, 4 s each, in the GPU `getup` stage
 (no assist):
 
@@ -77,11 +77,27 @@ python -m boxer.getup_eval checkpoints/getup --worlds 32 --seconds 4 --seed 11 -
 
 ## Earlier preview
 
-`striker_vs_champion_preview.mp4` and `.gif`: the same 12-second, seed-0
+`striker_vs_champion_preview.mp4` and `striker_vs_champion_preview.gif`: the same 12-second, seed-0
 setup with the striker in red (20 clean punches to 5), the README preview
 until 2026-11-12. The run-3 whole-body videos (`whole-body-v1`) were replaced
 by the run-5 ones on the same day, and those by the run-6 ones above on
 2026-11-13.
+
+## Earlier unassisted boxing videos (2026-10-30 – 2026-11-03)
+
+Stats taken from each video's JSON sidecar (except `tactics_knockdown_rules_180s.mp4`, which has no sidecar; its description comes from `docs/tactics.md`):
+
+| Video | Bouts / length | Seed | Result (red : blue clean punches, knockdowns) |
+| --- | --- | --- | --- |
+| `spar_g1_vs_g1.mp4` | 8 × 20 s | — | scripted tactics mirror; 8/8 went the distance, 18.625 clean punches/bout, 0 knockdowns |
+| `tactics_selfplay.mp4` | 1 × 20 s | 3 | batched tactics mirror; 17 : 24, 0 knockdowns (blue wins) |
+| `tactics_native_vs_batched.mp4` | 1 × 20 s | 3 | native fine-tuned (red) vs batched champion (blue); 26 : 15, 0 knockdowns |
+| `tactics_guard_vs_native_v1.mp4` | 1 × 20 s | 3 | high-guard champion (red) vs native-v1 (blue); 11 : 4, 0 knockdowns |
+| `tactics_knockdown_rules_180s.mp4` | 1 × 180 s | 6 | no JSON sidecar; level-hook champion (red) vs high-guard champion (blue), 2 knockdowns (blue 39.6 s, red 143.6 s), blue wins 169 : 150 on the cards (`docs/tactics.md`) |
+| `rapid_champion_120s.mp4` | 1 × 120 s | 6 | rapid-punching champion (blue) vs previous stack (red); 106 : 126 clean, cards 106 : 136, 1 knockdown suffered by red |
+| `striker_vs_champion_30s.mp4` | 1 × 30 s | 1 | striker (red) vs champion (blue); 72 : 15, 0 knockdowns |
+| `striker_vs_champion_new_legs_60s.mp4` | 1 × 60 s | 1 | striker (red) vs champion (blue) on striker-trained legs; 173 : 70, 0 knockdowns |
+| `striker_native_legs_vs_champion_60s.mp4` | 1 × 60 s | 1 | striker on `spar-native` (red) vs champion on `spar` (blue); 112 : 44, 0 knockdowns |
 
 ## Historical videos
 

@@ -8,20 +8,30 @@ linked reports. This index does not replace those records or the live state.
 Raw pilot traces (`.npz`) left the repository on 2026-12-22; see the note in
 [striking-pilot.md](striking-pilot.md).
 
-Latest consolidated review: **2026-11-03**. Two unassisted G1 stacks box in
-native MuJoCo 120 s ring bouts under knockdown rules. The strongest is the
-striker (`checkpoints/striker`, one policy for footwork and both arms) on legs
-fine-tuned in two-robot bouts (`checkpoints/spar-native`): each on its own
-legs it beats the champion stack (`checkpoints/tactics` + scripted moves +
-`checkpoints/arm-skill` on `checkpoints/spar`) 32–0, 256 clean punches per
-bout to 87, 1 knockdown to 4. Open: falls when two strikers brawl chest to
-chest, no getting up, parts trained separately. The README has a
-[timeline of every phase](../README.md#progress-timeline).
+Latest consolidated review: **2026-12-22**. The strongest boxer under the
+original scoring rule is `checkpoints/whole-body` (run 6), one 174 → 23
+network controlling all leg, waist and arm targets with no separate motor:
+over 32 bouts of 120 s it beats the champion stack 32–0 (427 : 143 clean
+punches, 2 : 0 knockdowns), the striker 32–0 (374 : 43, 1 : 0) and run 5
+(`whole-body-v2`) 32–0 (348 : 199, 7 : 17), while falling 16 times in 32
+mirror bouts (8 in 16 distinct bouts). Under the power rule
+(`--punch-impulse 2`), `checkpoints/whole-body-power` (run 16) beats run 6
+19–13 (26–6 with `--fixed-clock .5`), but under the original rule it loses
+1–31 (4–28 with the clock held) and repeating its recipe with another seed
+(run 23) lost 0–32. Run 24 (varied pool) brought back standoffs and
+highlighted that most counted falls do not follow a clean punch (5 of 87 vs
+run 6, 0 of 76 vs run 23). See [whole body](whole-body.md) and
+[completion status](completion-status.md).
 
-Earlier reviews: **2026-10-30**, the sparring motor removed the paired-fall
-bottleneck (8/8 unassisted two-robot bouts of 20 s with scripted tactics);
-**2026-10-29**, the paired striking pilot ended without reliable reciprocal
-boxing.
+Earlier reviews: **2026-11-03**, two unassisted G1 stacks box in native
+MuJoCo 120 s ring bouts under knockdown rules; the strongest then was the
+striker (`checkpoints/striker`, one policy for footwork and both arms) on legs
+fine-tuned in two-robot bouts (`checkpoints/spar-native`), beating the champion
+stack (`checkpoints/tactics` + scripted moves + `checkpoints/arm-skill` on
+`checkpoints/spar`) 32–0, 256 clean punches per bout to 87, 1 knockdown to 4;
+**2026-10-30**, the sparring motor removed the paired-fall bottleneck (8/8
+unassisted two-robot bouts of 20 s with scripted tactics); **2026-10-29**, the
+paired striking pilot ended without reliable reciprocal boxing.
 
 ## Sparring motor and unassisted two-robot bouts, 2026-10-30 onward
 

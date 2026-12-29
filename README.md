@@ -147,7 +147,10 @@ bash tools/run_spar.sh boxer.spar_match --ring --seconds 120 --knockdowns 3 --se
 on the legs it was trained on, see [tactics](docs/tactics.md)),
 `curriculum` (certified balance/walk/approach foundation), `skills_seed_2m`
 and `skills_200m` (archived assisted boxing), `striking-pilot` and
-`striking-validation` (archived paired striking pilot).
+`striking-validation` (archived paired striking pilot). State banks stored
+under `checkpoints/` (not policy checkpoints): `getup-starts` (400 native
+post-count states for `native_finetune --start-bank`) and `mirror-starts`
+(333 states 0.5–3 s before run 6's mirror falls for `--mirror-bank`).
 
 ## Progress timeline
 
@@ -486,6 +489,7 @@ tools/punch_shapes.py      which punch shapes a corner throws
 tools/knockdown_causes.py  what happens in the second before each knockdown
 tools/score_audit.py       every fist-on-target contact and why it did or did not score
 tools/run_spar.sh          runs any of these with the curriculum runtime on WSL
+tools/repro/               versioned copies of the 42 experiment/eval scripts referenced in the docs
 ```
 
 Each stack runs at 50 Hz: a brain (tactics or striker) sets the footwork
