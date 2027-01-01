@@ -36,6 +36,11 @@ class ImpactScorecard:
         self.log = []
         self.open_entry = {}            # (corner, hand) -> log entry still gathering impulse
 
+    def idle(self, dt):
+        """``update`` for a substep in which no hand touches a target."""
+        self.absent += dt
+        self.engaged &= self.absent < self.release_seconds
+
     def update(self, present, impulses, closing, advancing, time, dt, both_up=True):
         present = np.asarray(present, bool)
         impulses, closing, advancing = map(np.asarray, (impulses, closing, advancing))
@@ -47,8 +52,7 @@ class ImpactScorecard:
             raise ValueError('invalid impact timing or impulse')
         if not present.any():
             # Most substeps: no hand touches a target. Same result as below.
-            self.absent += dt
-            self.engaged &= self.absent < self.release_seconds
+            self.idle(dt)
             return np.zeros(2, np.float32)
         self.absent = np.where(present, 0., self.absent + dt)
         rearm = ~present & (self.absent >= self.release_seconds)

@@ -6,8 +6,10 @@ This harness is deliberately separate from legacy assisted boxing controllers.
 """
 from __future__ import annotations
 
-import mujoco
+from math import isfinite
 import os
+
+import mujoco
 
 import numpy as np
 
@@ -59,6 +61,51 @@ def bout_clock(step, steps):
     learned late-episode habits from the clock; a fixed one removes them."""
     fixed = os.environ.get(FIXED_CLOCK_ENV)
     return float(fixed) if fixed else step / steps
+class _Motion:
+    """Velocities of the state before a substep, computed only for what is asked.
+
+    ``mj_objectVelocity`` reads the body velocities, the object's position and
+    frame, and the centres of mass. Copying those four arrays into a spare
+    ``MjData`` keeps the pre-impact state after the solver has moved on, so a
+    contact can ask for its own geoms instead of every substep computing all
+    of them. Same function on the same numbers: the same bits.
+    """
+
+    def __init__(self, model):
+        self.model, self.spare = model, mujoco.MjData(model)
+        self.cache = {}
+
+    def snapshot(self, data):
+        spare = self.spare
+        spare.cvel[:], spare.subtree_com[:] = data.cvel, data.subtree_com
+        spare.geom_xpos[:], spare.site_xpos[:] = data.geom_xpos, data.site_xpos
+        if self.cache:
+            self.cache = {}
+
+    def _velocity(self, kind, index):
+        found = self.cache.get((kind, index))
+        if found is None:
+            found = np.zeros(6)
+            mujoco.mj_objectVelocity(self.model, self.spare, kind, index, found, 0)
+            self.cache[kind, index] = found
+        return found
+
+
+class _GeomVelocity(_Motion):
+    def __getitem__(self, geom):
+        return self._velocity(mujoco.mjtObj.mjOBJ_GEOM, int(geom))[3:]
+
+
+class _TorsoMotion:
+    def __init__(self, motion, sites):
+        self.motion, self.sites = motion, sites
+
+    def __getitem__(self, corner):
+        site = self.sites[corner]
+        return (self.motion.spare.site_xpos[site],
+                self.motion._velocity(mujoco.mjtObj.mjOBJ_SITE, site))
+
+
 ARMS = slice(15, 29)          # both arms' actuators of one G1 (after legs and waist)
 
 
@@ -308,6 +355,10 @@ class PairedFoundation:
         self.arm_dofs = [self.model.jnt_dofadr[j] for j in self.arm_dofs]
         self.arm_gain = [self.model.actuator_gainprm[a, 0].copy() for a in self.arm_actuators]
         self.arm_bias = [self.model.actuator_biasprm[a, :3].copy() for a in self.arm_actuators]
+        runs = [(a, d) for a, d in zip(self.arm_actuators, self.arm_dofs)]
+        self._arm_slices = None
+        if all((np.diff(x) == 1).all() for run in runs for x in run):
+            self._arm_slices = [tuple(slice(int(x[0]), int(x[-1]) + 1) for x in run) for run in runs]
         self._index_geoms()
         from boxer.defense import MissTracker
         self.misses = MissTracker(self)
@@ -325,6 +376,15 @@ class PairedFoundation:
         self._warnings = [w for w in (getattr(mujoco.mjtWarning, name, None) for name in (
             'mjWARN_BADQPOS', 'mjWARN_BADQVEL', 'mjWARN_BADQACC',
             'mjWARN_CNSTRFULL', 'mjWARN_CONTACTFULL')) if w is not None]
+        self._motion = _GeomVelocity(model)
+        self._torso = _TorsoMotion(self._motion, self._torso_sites)
+        # Arrays and addresses behind the named accessors, which cost more than the reads.
+        sensor = lambda side, name: slice(int(model.sensor(side + name).adr[0]),
+                                          int(model.sensor(side + name).adr[0] + model.sensor(side + name).dim[0]))
+        self._sensors = [dict(linvel=sensor(m['side'], 'local_linvel_pelvis'), gyro=sensor(m['side'], 'gyro_pelvis'),
+                              up=sensor(m['side'], 'upvector_torso')) for m in self.maps]
+        self._pelvis_sites = [model.site(m['side'] + 'imu_in_pelvis').id for m in self.maps]
+        self._warning_ids = [(int(w), w) for w in self._warnings]
         # owner[g] = (corner, hand) for fists; target_of[g] = corner whose target g is.
         self._fist_owner = {int(g): (i, hand) for i in range(2) for hand, g in enumerate(self.fists[i])}
         self._target_of = {int(g): i for i in range(2) for g in self.targets[i]}
@@ -345,6 +405,8 @@ class PairedFoundation:
                 a, b = sorted(pair)
                 if a in own and b in own:
                     self._trip[frozenset((own[a], own[b]))] = i
+        self._trip_of = {order: i for (a, b), i in ((tuple(k), i) for k, i in self._trip.items())
+                         for order in ((a, b), (b, a))}
 
     def reset(self, seed=0, swap=False, randomized=True):
         mujoco.mj_resetData(self.model, self.data)
@@ -382,11 +444,10 @@ class PairedFoundation:
             raise ValueError("commands must be finite with shape (2, 3)")
         rows = []
         for i, mapping in enumerate(self.maps):
-            side = mapping['side']
-            gravity = self.data.site(side + 'imu_in_pelvis').xmat.reshape(3, 3).T @ [0, 0, -1]
+            gravity = self.data.site_xmat[self._pelvis_sites[i]].reshape(3, 3).T @ [0, 0, -1]
+            sensors, values = self._sensors[i], self.data.sensordata
             rows.append(np.concatenate([
-                self.data.sensor(side + 'local_linvel_pelvis').data,
-                self.data.sensor(side + 'gyro_pelvis').data, gravity, commands[i],
+                values[sensors['linvel']], values[sensors['gyro']], gravity, commands[i],
                 self.data.qpos[mapping['q']] - self.pose, self.data.qvel[mapping['v']],
                 self.last_action[i], np.cos(self.phase[i]), np.sin(self.phase[i])]))
         return np.asarray(rows, dtype=np.float32)
@@ -458,16 +519,19 @@ class PairedFoundation:
                          for m in self.maps])
 
     def fallen(self):
-        finite = np.isfinite(self.data.qpos).all() and np.isfinite(self.data.qvel).all()
+        qpos, qvel = self.data.qpos, self.data.qvel
+        # A finite sum means every entry is finite; only a bad one needs the full test.
+        finite = (isfinite(qpos.sum()) and isfinite(qvel.sum())
+                  or np.isfinite(qpos).all() and np.isfinite(qvel).all())
         flags = []
-        for m in self.maps:
-            flags.append(not finite or self.data.qpos[m['root'] + 2] < .55
-                         or self.data.sensor(m['side'] + 'upvector_torso').data[2] < .6)
+        for m, sensors in zip(self.maps, self._sensors):
+            flags.append(not finite or qpos[m['root'] + 2] < .55
+                         or self.data.sensordata[sensors['up']][2] < .6)
         # Keep the foundation's self-foot/leg contact termination rule.
         if not self.self_trip_falls:
             return np.array(flags)
-        for g1, g2 in self.data.contact.geom:
-            corner = self._trip.get(frozenset((int(g1), int(g2))))
+        for pair in self.data.contact.geom.tolist():
+            corner = self._trip_of.get(tuple(pair))
             if corner is not None:
                 flags[corner] = True
         return np.array(flags)
@@ -490,38 +554,40 @@ class PairedFoundation:
         for _ in range(self.substeps):
             # Cache velocities before the constraint solver changes them on
             # impact. A motionless fist cannot score when an opponent falls in.
-            velocities = {}
-            for geom in self._tracked:
-                velocity = np.zeros(6)
-                mujoco.mj_objectVelocity(self.model, self.data, mujoco.mjtObj.mjOBJ_GEOM,
-                                         int(geom), velocity, 0)
-                velocities[geom] = velocity[3:].copy()
-            positions = self.data.geom_xpos.copy()
-            torso_motion = []
-            for site in self._torso_sites:
-                velocity = np.zeros(6)
-                mujoco.mj_objectVelocity(self.model, self.data, mujoco.mjtObj.mjOBJ_SITE,
-                                         site, velocity, 0)
-                torso_motion.append((self.data.site_xpos[site].copy(), velocity))
+            self._motion.snapshot(self.data)
+            velocities, positions, torso_motion = self._motion, self._motion.spare.geom_xpos, self._torso
             punch_trace = getattr(self, 'diagnostic_punch_trace', None)
             if punch_trace is not None:
-                punch_trace.before_substep(self, positions, velocities, torso_motion)
+                # The trace keeps what it is given: hand it plain copies.
+                punch_trace.before_substep(self, positions.copy(), {g: velocities[g].copy() for g in self._tracked},
+                                           [(torso_motion[i][0].copy(), torso_motion[i][1].copy()) for i in range(2)])
             self._physics_step()
             self._tire_arms()
-            for warning in self._warnings:
-                if self.data.warning[warning].number:
+            warned = self.data.warning.number
+            for index, warning in self._warning_ids:
+                if warned[index]:
                     # Native MuJoCo can reset an invalid state internally.
                     # Such a reset must never become apparent trial survival.
                     raise FloatingPointError(f'Invalid paired physics: {warning.name}')
+            contact_times = getattr(self, 'diagnostic_contact_times', None)
+            contacts = self.data.contact.geom.tolist()
+            owners = self._fist_owner
+            if (contact_times is None and punch_trace is None
+                    and not any(g1 in owners or g2 in owners for g1, g2 in contacts)):
+                # No fist touches anything: nothing to score, only the hands' release clocks run.
+                for card in (self.scorecard, self.blockcard, self.clashcard):
+                    card.idle(self.model.opt.timestep)
+                if self.fallen().any() and self.stop_on_fall:
+                    self.done = True
+                    break
+                continue
             present = np.zeros((2, 2), bool)
             per_hand = np.zeros((2, 2))
             closing = np.zeros((2, 2))
             advancing = np.zeros((2, 2))
             guard = [np.zeros((2, 2), bool), np.zeros((2, 2)), np.zeros((2, 2)), np.zeros((2, 2))]
             clash = [np.zeros((2, 2), bool), np.zeros((2, 2)), np.zeros((2, 2)), np.zeros((2, 2))]
-            contact_times = getattr(self, 'diagnostic_contact_times', None)
-            for k, (g1, g2) in enumerate(self.data.contact.geom):
-                g1, g2 = int(g1), int(g2)
+            for k, (g1, g2) in enumerate(contacts):
                 # Optional passive diagnostic: first positive normal force at
                 # native substep resolution; no physics/scoring modification.
                 if contact_times is not None:
@@ -531,6 +597,8 @@ class PairedFoundation:
                         mujoco.mj_contactForce(self.model, self.data, k, diagnostic_force)
                         if diagnostic_force[0] > 0:
                             contact_times[pair_key] = float(self.data.time)
+                if g1 not in self._fist_owner and g2 not in self._fist_owner:
+                    continue
                 # A legal hit: one geom a fist, the other a target of the
                 # fist owner's opponent (corner 0 before corner 1, as before).
                 hits = sorted(self._fist_owner[f] + (t,) for f, t in ((g1, g2), (g2, g1))
@@ -589,6 +657,12 @@ class PairedFoundation:
         return float((velocities[glove] - defender_torso) @ toward) >= CLASH_SPEED
 
     def _tire_arms(self):
+        if self.stamina.capacity is None and self._arm_slices is not None:
+            force, qvel = self.data.actuator_force, self.data.qvel
+            dt = self.model.opt.timestep
+            for i, (a, d) in enumerate(self._arm_slices):
+                self.stamina.work[i] += float(np.abs(force[a] * qvel[d]).sum()) * dt
+            return
         power = [float(np.abs(self.data.actuator_force[a] * self.data.qvel[d]).sum())
                  for a, d in zip(self.arm_actuators, self.arm_dofs)]
         strength = self.stamina.update(power, self.model.opt.timestep)
